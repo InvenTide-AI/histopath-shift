@@ -3,7 +3,7 @@
 Code and run records for
 
 > A. Chatterjee and A. Mukherjee. *Deploying AI pathology models at new hospitals.*
-> Submitted to *Nature Communications*, 2026.
+> Submitted to *Scientific Reports*, 2026.
 
 Every table and figure can be regenerated on a CPU from the records in this repository. Re-training every model
 from scratch needs the public datasets and about 34 GPU-hours (NVIDIA H100).
