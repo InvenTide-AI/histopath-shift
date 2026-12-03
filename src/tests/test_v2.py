@@ -238,7 +238,10 @@ def test_macenko_reference_real():
     close to the canonical eosin vector) on every available fold, stable across folds, and
     per-tile H/E labelling agrees with the reference."""
     import glob
-    folds = sorted(glob.glob(os.path.join(REAL_CACHE, "*", "fold*", "Xtr.npy")))
+    # primary cohorts only: the outer site-holdout caches of the revision (<cohort>_o<O>) train on other site
+    # combinations and never use Macenko normalization
+    folds = sorted(f for f in glob.glob(os.path.join(REAL_CACHE, "*", "fold*", "Xtr.npy"))
+                   if f.split(os.sep)[-3] in ("c17", "canine", "midog21sn", "midogpp", "midog21"))
     if not folds:
         print("  (skipped: no real v2 cache)")
         return

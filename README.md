@@ -23,8 +23,20 @@ out every site of four public cohorts in turn and train up to 21 methods with se
 
 We propose a **site acceptance test**: an empirical-Bayes procedure that combines a model's development results
 with a small labeled sample from the new site and accepts the site if P(AUROC ≥ target) ≥ 0.95. At standard scale
-it kept false acceptance at or below 2.1% (development results alone: 8.6% at a target of 0.80) and, for targets
-of 0.80 and 0.85, needed about half as many labels as local labels alone.
+it kept false acceptance at or below 2.1% (development results alone: 8.6% at a target of 0.80, 95% interval
+2.3–16.1%). How many labels it saves depends on the cohort, the target and the operating point: for targets of
+0.80 and 0.85, pooled over cohorts, local labels alone needed about twice as many labels under the nominal rules
+and about 1.5 times as many at matched false acceptance, and at a target of 0.90 there was no saving.
+
+## Revision analyses
+
+The analyses added in revision (site-bootstrap intervals and paired tests, matched false acceptance, labels from a
+few slides with a clustered variance, an outer site-holdout experiment, the planner at other prevalences,
+sensitivity and specificity at a fixed threshold, what helped at sites that failed, six recent pathology foundation
+models as frozen probes (Phikon, Phikon-v2, Midnight, UNI2-h, Virchow2, Prov-GigaPath) and method-specific learning
+rates) are described in [docs/REVISION.md](docs/REVISION.md). The CPU-only part runs with `make sat-revision`; the
+records of the 2,511 revision runs are in `records/` (`v2_revision_*`), so the GPU analyses can also be redone
+without a GPU.
 
 ## Site acceptance test
 
@@ -37,6 +49,8 @@ Z = logit(dev_auroc)                               # (n_dev_sites, n_runs): leav
 prior = SA.fit_prior(Z)                            # or SA.robustify(SA.fit_prior(Z)) for the robust variant
 m, curve = SA.labels_needed(prior, target=0.85)    # labels to collect at the new site
 z, v, _, _ = SA.local_estimate(y_local[None], p_local[None])   # labels and model scores of the local sample
+# labels from a few slides: clustered variance with small-sample correction (recommended; slide_local = slide ids)
+# z, v = SA.local_estimate_clustered(y_local, p_local, slide_local)
 post = SA.posterior(prior, z, v)
 print(SA.prob_above(post, logit(0.85)), SA.accept(post, 0.85))
 ```

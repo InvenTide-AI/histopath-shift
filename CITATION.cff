@@ -6,6 +6,10 @@ abstract: >-
   (Camelyon17-WILDS, multi-scanner canine cSCC, MIDOG 2021, MIDOG++) at two model scales,
   with the records of all 4,778 training runs, the test predictions of every final run,
   the site acceptance test, and the scripts that regenerate every table and figure of the article.
+  The revision adds 2,511 runs (an outer site-holdout, method-specific learning rates for the
+  domain-generalization objectives, and six recent pathology foundation models as frozen probes,
+  including UNI2-h, Virchow2 and Prov-GigaPath), slide-level validation of the site acceptance test
+  with a clustered variance, and their records.
 type: software
 license: MIT
 repository-code: "https://github.com/InvenTide-AI/histopath-shift"
@@ -27,7 +31,7 @@ preferred-citation:
   type: article
   title: "Deploying AI pathology models at new hospitals"
   status: submitted
-  journal: "Nature Communications"
+  journal: "Scientific Reports"
   year: 2026
   authors:
     - family-names: Chatterjee

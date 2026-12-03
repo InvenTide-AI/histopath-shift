@@ -47,7 +47,9 @@ WEIGHT_FILES = {
 PRETRAIN_IMAGES = {"imagenet": 1.28e6, "swag": 3.6e9, "lunit_bt": 19e6, "lunit_swav": 19e6,
                    "lunit_mocov2": 19e6, "lunit_dino": 19e6, "random": 0}
 BACKBONES = ("cnn4", "resnet50", "vit_s16", "resnet18", "convnext_tiny", "vit_b16")
-INITS = ("random", "imagenet", "lunit_bt", "lunit_swav", "lunit_mocov2", "lunit_dino", "swag")
+HF_PROBE_BACKBONES = ("vitb16hf", "vitl16hf", "vitg14hf", "vith14hf")
+INITS = ("random", "imagenet", "lunit_bt", "lunit_swav", "lunit_mocov2", "lunit_dino", "swag",
+         "phikon", "phikonv2", "midnight", "uni2h", "virchow2", "gigapath", "hoptimus0")
 
 
 def norm_for(init):
@@ -206,6 +208,67 @@ class TVGeneric(nn.Module):
         return self.body(x)
 
 
+# ----------------------------------------------------------------------------- recent pathology foundation models
+# Added in revision as frozen linear probes (same probe rule as every other frozen backbone: 224 px input,
+# standardized fp32 features, linear head). Weights come from the HuggingFace Hub (cached under $HF_HOME); the
+# gated models need an account that has accepted the model's licence. The embedding follows each model card.
+HF_MODELS = {
+    # init: (hub id, loader, embedding, mean, std, tokens to skip after CLS (registers), pre-training tiles;
+    #        nan where the model card gives slides, not tiles)
+    "phikon": ("owkin/phikon", "transformers", "cls", IMAGENET_MEAN, IMAGENET_STD, 0, 40e6),           # TCGA, 6k WSI
+    "phikonv2": ("owkin/phikon-v2", "transformers", "cls", IMAGENET_MEAN, IMAGENET_STD, 0, 450e6),     # PANCAN-XL
+    "midnight": ("kaiko-ai/midnight", "transformers", "cls+mean", (0.5, 0.5, 0.5), (0.5, 0.5, 0.5), 0,
+                 float("nan")),                                                                         # TCGA, 12k WSI
+    "uni2h": ("hf-hub:MahmoodLab/UNI2-h", "timm_uni2", "cls", IMAGENET_MEAN, IMAGENET_STD, 0, 200e6),
+    "virchow2": ("hf-hub:paige-ai/Virchow2", "timm_virchow", "cls+mean", IMAGENET_MEAN, IMAGENET_STD, 4, 1.7e9),
+    "gigapath": ("hf_hub:prov-gigapath/prov-gigapath", "timm", "cls", IMAGENET_MEAN, IMAGENET_STD, 0, 1.3e9),
+    "hoptimus0": ("hf-hub:bioptimus/H-optimus-0", "timm", "cls", (0.707223, 0.578729, 0.703617),
+                  (0.211883, 0.230117, 0.177517), 0, 273e6),
+}
+HF_BACKBONE = {"phikon": "vitb16hf", "phikonv2": "vitl16hf", "midnight": "vitg14hf", "uni2h": "vith14hf",
+               "virchow2": "vith14hf", "gigapath": "vitg14hf", "hoptimus0": "vitg14hf"}
+for _k, _v in HF_MODELS.items():
+    PRETRAIN_IMAGES[_k] = _v[6]
+
+
+class HFEncoder(nn.Module):
+    """Frozen encoder of a HuggingFace-hosted pathology foundation model; forward returns the model-card
+    embedding (CLS token, or CLS concatenated with the mean of the patch tokens)."""
+
+    def __init__(self, init):
+        super().__init__()
+        hub, loader, emb, _, _, n_reg, _ = HF_MODELS[init]
+        self.init, self.emb, self.n_reg, self.loader = init, emb, n_reg, loader
+        if loader == "transformers":
+            from transformers import AutoModel
+            self.body = AutoModel.from_pretrained(hub)
+            dim = self.body.config.hidden_size
+        else:
+            import timm
+            kw = {}
+            if loader == "timm_uni2":
+                kw = dict(img_size=224, patch_size=14, depth=24, num_heads=24, init_values=1e-5, embed_dim=1536,
+                          mlp_ratio=2.66667 * 2, num_classes=0, no_embed_class=True, mlp_layer=timm.layers.SwiGLUPacked,
+                          act_layer=torch.nn.SiLU, reg_tokens=8, dynamic_img_size=True)
+            elif loader == "timm_virchow":
+                kw = dict(mlp_layer=timm.layers.SwiGLUPacked, act_layer=torch.nn.SiLU)
+            self.body = timm.create_model(hub, pretrained=True, **kw)
+            dim = self.body.num_features
+        self.out_dim = dim * (2 if emb == "cls+mean" else 1)
+
+    def forward(self, x):
+        if self.loader == "transformers":
+            h = self.body(pixel_values=x).last_hidden_state
+        elif self.loader == "timm_virchow":
+            h = self.body(x)                                   # (B, 1 + registers + patches, D)
+        else:
+            return self.body(x)                                # timm pooled CLS embedding (num_classes=0)
+        cls = h[:, 0]
+        if self.emb == "cls":
+            return cls
+        return torch.cat([cls, h[:, 1 + self.n_reg:].mean(1)], dim=-1)
+
+
 # ----------------------------------------------------------------------------- Net
 class Net(nn.Module):
     def __init__(self, encoder, mean, std, resize_to=None, n_classes=2):
@@ -251,6 +314,12 @@ def build_net(backbone="cnn4", init="random", mixstyle=None, probe=False, weight
     elif backbone in ("convnext_tiny", "vit_b16"):
         enc = TVGeneric(backbone, init)
         enc.load_init(os.path.join(weights_dir, WEIGHT_FILES[(backbone, init)]))
+    elif backbone in HF_PROBE_BACKBONES:
+        assert probe, "recent foundation models are used as frozen probes only"
+        assert HF_BACKBONE[init] == backbone, (backbone, init)
+        enc = HFEncoder(init)
+        mean, std = HF_MODELS[init][3], HF_MODELS[init][4]
+        return Net(enc, mean, std, resize_to=224, n_classes=n_classes)
     else:
         raise ValueError(backbone)
     mean, std = norm_for(init)

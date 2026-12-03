@@ -48,7 +48,8 @@ def main():
         for f in LUNIT_FILES:
             p = os.path.join(a.out, f)
             if not os.path.exists(p):
-                urllib.request.urlretrieve(LUNIT + f, p)
+                # the release assets carry no "lunit_" prefix (bt_rn50_ep200.torch, ...); the local name keeps it
+                urllib.request.urlretrieve(LUNIT + f[len("lunit_"):], p)
                 print("wrote", p)
 
 

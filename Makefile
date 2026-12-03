@@ -48,3 +48,13 @@ tables: sat
 figures: tables
 	$(PY) src/make_figures_v2.py --runs $(SNAP) --analysis $(OUT) --out outputs/figs --tier both \
 	  --domainbed results/external/domainbed_icc.csv
+
+# ---- revision (Scientific Reports): further validation of the site acceptance test, CPU only (docs/REVISION.md)
+.PHONY: sat-revision
+sat-revision:
+	for t in S C; do \
+	  $(PY) src/sat_revision.py draws  --tier $$t --snap $(SNAP) --out results/sat_revision && \
+	  $(PY) src/sat_revision.py report --tier $$t --out results/sat_revision || exit 1; done
+	$(PY) src/sat_revision.py prevalence --tier S --snap $(SNAP) --out results/sat_revision
+	$(PY) src/sat_revision.py rescue     --tier S --snap $(SNAP) --out results/sat_revision
+	$(PY) src/sat_revision.py tables     --tier S --out results/sat_revision

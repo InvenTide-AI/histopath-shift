@@ -11,6 +11,9 @@ One JSON record per training run, xz-compressed. `scripts/unpack_records.sh` (or
 | `v2_quarantine_macenko_prefix.tar.xz` | 230 | per-tile Macenko / TIA-style records before the fix (Supplementary Note S13) |
 | `v2_diagnostics_macenko.tar.xz` | 131 | Macenko diagnostics: dependence on the tile set (Supplementary Note S13) |
 | `v2_test_predictions_C.tar`, `v2_test_predictions_S.tar` | 1,840 + 1,560 | test labels and ID-selected test probabilities (float32) of every final run, for the site acceptance test (`make sat`) |
+| `v2_revision_runs.tar.xz` | 2,511 (+ 60 selection files) | experiments added in revision (`docs/REVISION.md`), unpacked to `revision/{outer,dglr,fm}/{runs,runs_tune}`: outer site-holdout (1,365), own learning rates of the domain-generalization objectives (786), foundation-model probes (360); Supplementary Notes S17.3, S18, S19 |
+| `v2_revision_predictions_fm.tar` | 360 | test labels and ID-selected test probabilities of the foundation-model probes |
+| `v2_revision_predictions_outer_{c17a,c17b,canine}.tar` | 252 + 168 + 450 | test and outer-site labels and ID-selected probabilities of the outer site-holdout final runs (Camelyon17 outer sites 0–2 and 3–4, canine) |
 | `v1_fivehospital_case_study.tar.xz` | 60 | v1 records behind Supplementary Note S15 (see below) |
 | `v1_case_studies_extra.tar.xz` | 6 | v1 records behind Supplementary Note S15 (see below) |
 

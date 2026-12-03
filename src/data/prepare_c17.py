@@ -50,9 +50,11 @@ MAX_IV_POS_SHARE = 0.40
 
 def per_fold_indices(meta: pd.DataFrame, t: int, seed: int,
                      n_train=30000, n_iv=12000, n_ov=12000, n_ot=25000,
-                     n_unl=40000):
-    """v1 logic (stream_wilds_folds.per_fold_indices) with the D11 fix."""
-    v = (t - 1) % 5
+                     n_unl=40000, v=None):
+    """v1 logic (stream_wilds_folds.per_fold_indices) with the D11 fix.
+    v: validation centre, default (t-1) mod 5. The outer site-holdout design (revision) passes v = the
+    excluded outer site, so the 'ood_val' split is a site that no model of the fold ever trains on."""
+    v = (t - 1) % 5 if v is None else int(v)
     train_centers = [c for c in range(5) if c not in (t, v)]
     rng = np.random.default_rng(seed + t)
     idx = np.arange(len(meta))
@@ -93,9 +95,9 @@ def per_fold_indices(meta: pd.DataFrame, t: int, seed: int,
 
 
 def per_fold_indices_v2(meta: pd.DataFrame, t: int, seed: int,
-                        n_train=30000, n_iv=12000, n_unl=40000):
+                        n_train=30000, n_iv=12000, n_unl=40000, v=None):
     """ov/ot = v1 (verbatim); tr/iv/u re-drawn with centre-stratified id-val patients."""
-    r1 = per_fold_indices(meta, t, seed)
+    r1 = per_fold_indices(meta, t, seed, v=v)
     v = r1["val_center"]
     train_centers = r1["train_centers"]
     rng = np.random.default_rng([seed, t, 404])
@@ -165,11 +167,19 @@ def main():
     ap.add_argument("--folds", default="0 1 2 3 4")
     ap.add_argument("--seed", type=int, default=20240)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--outer", default="", help="revision: outer site-holdout. Space-separated outer centres O; "
+                    "for every O and every t != O a fold with test centre t and validation centre O is written to "
+                    "cache<P>/c17_o<O>/fold<t> (the main folds are then not rebuilt)")
     a = ap.parse_args()
 
     meta = pd.read_csv(os.path.join(a.wilds_dir, "metadata.csv"), index_col=0, dtype={"patient": "str"})
     folds = [int(x) for x in a.folds.split()]
-    plan = {t: per_fold_indices_v2(meta, t, a.seed) for t in folds}
+    outer = [int(x) for x in a.outer.split()]
+    if outer:
+        # key (t, O): fold t of the outer-O design; the cohort directory is c17_o<O>
+        plan = {(t, o): per_fold_indices_v2(meta, t, a.seed, v=o) for o in outer for t in range(5) if t != o}
+    else:
+        plan = {(t, None): per_fold_indices_v2(meta, t, a.seed) for t in folds}
     needed = set()
     for t, r in plan.items():
         for role in ("train", "id_val", "ood_val", "ood_test", "unlabeled"):
@@ -211,9 +221,9 @@ def main():
     c = meta["center"].values.astype(np.int64)
     pat = meta["patient"].astype(int).values.astype(np.int64)
     role2s = {"train": "tr", "id_val": "iv", "ood_val": "ov", "ood_test": "ot", "unlabeled": "u"}
-    for t in folds:
-        r = plan[t]
+    for (t, o), r in plan.items():
         v = r["val_center"]
+        cohort_dir = "c17" if o is None else "c17_o%d" % o
         for P in a.patch:
             off = (NATIVE - P) // 2
             parts = {}
@@ -224,9 +234,9 @@ def main():
                 parts[s] = dict(X=X, y=y[rows] if s != "u" else None,
                                 d=np.array(["center%d" % ci for ci in c[rows]]),
                                 g=pat[rows], rows=rows)
-            out = os.path.join(a.v2, "cache%d" % P, "c17", "fold%d" % t)
+            out = os.path.join(a.v2, "cache%d" % P, cohort_dir, "fold%d" % t)
             man = C.write_fold(
-                out, "c17", t, P, a.seed + t, "center%d" % t, "center%d" % v,
+                out, cohort_dir, t, P, a.seed + t, "center%d" % t, "center%d" % v,
                 ["center%d" % ci for ci in sorted(r["train_centers"])], parts,
                 group_kind="patient", source=a.wilds_dir + "/archive.tar.gz",
                 notes=[

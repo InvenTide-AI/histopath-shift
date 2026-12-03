@@ -61,5 +61,40 @@
   "bytes": 5584,
   "sha256": "6a1fe2914cfe74daaa0f707f2ba08c6ed081b1d067dba85d79cf5e4ce9db8fe2",
   "content": "v1 single-hospital Camelyon17 runs (6 records + table) and NCT-CRC-HE results table (Supplementary Note S15)"
+ },
+ {
+  "file": "records/v2_revision_runs.tar.xz",
+  "n_records": 2571,
+  "bytes": 5381860,
+  "sha256": "97b4d96f604fb003afff7c540a287f54dd5bfc1b10b54cb064a1fc7ab2876a8c",
+  "content": "revision experiments (2,511 runs + 60 per-fold selection files): revision/{outer,dglr,fm}/{runs,runs_tune}/ (Supplementary Notes S17.3, S18, S19; docs/REVISION.md)"
+ },
+ {
+  "file": "records/v2_revision_predictions_fm.tar",
+  "n_records": 360,
+  "bytes": 15953920,
+  "sha256": "a5e31995750fbea01dedc418cd85c0623b926719a8f9ff0ac73d2534f8711072",
+  "content": "test labels and ID-selected test probabilities of the six foundation-model probes"
+ },
+ {
+  "file": "records/v2_revision_predictions_outer_c17a.tar",
+  "n_records": 252,
+  "bytes": 47104000,
+  "sha256": "b506ba030470a4d98a585222ff9d625a4396f9e15dabe8fafe62bc83da206dc4",
+  "content": "test and outer-site predictions of the outer site-holdout, Camelyon17 outer sites 0-2"
+ },
+ {
+  "file": "records/v2_revision_predictions_outer_c17b.tar",
+  "n_records": 168,
+  "bytes": 31406080,
+  "sha256": "8d49e17e8f05e955296d9048b2f8dda7ce0254fdc90ae41b7930f5e120c6e7f2",
+  "content": "test and outer-site predictions of the outer site-holdout, Camelyon17 outer sites 3-4"
+ },
+ {
+  "file": "records/v2_revision_predictions_outer_canine.tar",
+  "n_records": 450,
+  "bytes": 15155200,
+  "sha256": "d64f815c3cfb8d4376d31ecd1cb1161477313cfbcf27704150bd15500b00fca2",
+  "content": "test and outer-site predictions of the outer site-holdout, canine cohort"
  }
 ]

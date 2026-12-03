@@ -237,8 +237,12 @@ def main():
     ap.add_argument("--tries_per", type=int, default=40)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--outer", default="", help="revision: outer site-holdout. Space-separated outer scanners O; "
+                    "for every O and t != O a fold with test (scanner t, slide group t) and validation (scanner O, "
+                    "slide group O) is written to cache<P>/canine_o<O>/fold<t> (main folds not rebuilt)")
     a = ap.parse_args()
     t0 = time.time()
+    outer = [int(x) for x in a.outer.split()]
     ann = json.load(open(os.path.join(a.src, "scc.json")))
     scales = scale_factors(ann)
     print("scale factors:", {k: round(v, 4) for k, v in scales.items()}, flush=True)
@@ -314,8 +318,10 @@ def main():
     rows_all = np.arange(len(y))
 
     usidx = np.asarray([SCANNERS.index(v) for v in us])
-    for t in range(5):
-        v = (t - 1) % 5
+    pairs = [(t, o) for o in outer for t in range(5) if t != o] if outer else [(t, None) for t in range(5)]
+    for t, o in pairs:
+        v = (t - 1) % 5 if o is None else o
+        cohort_dir = "canine" if o is None else "canine_o%d" % o
         excl = ["scc_%02d" % sl for sl, gg in groups.items() if gg in (t, v)]
         scales_fold = scale_factors(ann, exclude_slides=set(excl))
         crop_fold = {sc: {P: int(round(P * scales_fold[sc])) for P in SIZES} for sc in SCANNERS}
@@ -345,9 +351,9 @@ def main():
                 return dict(X=XP[ix], y=y[ix], d=s[ix], g=slide[ix], rows=ix)
             parts = {"tr": part(tr_idx), "iv": part(iv_idx), "ov": part(ov_idx), "ot": part(ot_idx),
                      "u": dict(X=XU[P][u_idx], y=None, d=us[u_idx], g=uslide[u_idx], rows=u_idx)}
-            out = os.path.join(a.v2, "cache%d" % P, "canine", "fold%d" % t)
+            out = os.path.join(a.v2, "cache%d" % P, cohort_dir, "fold%d" % t)
             man = C.write_fold(
-                out, "canine", t, P, a.seed, SCANNERS[t], SCANNERS[v], [SCANNERS[i] for i in train_sc],
+                out, cohort_dir, t, P, a.seed, SCANNERS[t], SCANNERS[v], [SCANNERS[i] for i in train_sc],
                 parts, group_kind="slide", source=a.src,
                 notes=[
                     "candidate centres identical to v1 prepare_canine (rng(0)); patch kept iff inside image at 64 and 96 px and v1 filter passes on the 64-px crop",

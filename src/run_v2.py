@@ -554,7 +554,8 @@ def get_feats(ctx, backbone, init, want_pcam):
             net = build_net(backbone, init, probe=True).to(ctx.dev)
         t0 = time.time()
         Xs = ctx.pcam()[0] if sp == "pcam" else ctx.fold.X[sp]
-        Fm = extract(net, Xs, ctx.dev)
+        # large recent foundation models (revision): smaller batches so that several jobs can share one GPU
+        Fm = extract(net, Xs, ctx.dev, bs=128 if backbone.endswith("hf") else 512)
         t_ext += time.time() - t0
         arr = np.ascontiguousarray(Fm.cpu().numpy().astype(np.float32))
         C.atomic_npy(arr, f)

@@ -9,7 +9,7 @@ sys.path.insert(0, HERE)
 from _common import run_module  # noqa: E402
 
 mods = ["test_oneway", "test_contrasts_power", "test_v1_regression", "test_cli_synthetic", "test_review_fixes",
-        "test_site_acceptance"]
+        "test_site_acceptance", "test_revision"]
 if "--with-coverage" in sys.argv:
     i = sys.argv.index("--with-coverage")
     n = sys.argv[i + 1] if len(sys.argv) > i + 1 else "2000"

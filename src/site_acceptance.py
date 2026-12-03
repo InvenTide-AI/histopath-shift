@@ -119,6 +119,52 @@ def local_estimate(y, p):
     return z, np.where(ok, v, np.nan), n1, n0
 
 
+def auc_variance_clustered(y, p, g):
+    """AUROC of one labelled sample with two variances: Hanley-McNeil (independent patches) and the nonparametric
+    clustered estimator of Obuchowski (1997, Biometrics 53:567) for patches clustered in slides g.
+
+    y: bool (m,), p: scores (m,), g: slide / case id per patch (m,).
+    Returns (a, var_hm, var_clustered, n_clusters); a is continuity-corrected as in `local_estimate`;
+    var_clustered is nan with fewer than two clusters."""
+    y = np.asarray(y, bool)
+    p = np.asarray(p, float)
+    pos, neg = p[y], p[~y]
+    n1, n0 = pos.size, neg.size
+    if n1 == 0 or n0 == 0:
+        return np.nan, np.nan, np.nan, 0
+    sn, sp_ = np.sort(neg), np.sort(pos)
+    lo, hi = np.searchsorted(sn, pos, "left"), np.searchsorted(sn, pos, "right")
+    v10 = (lo + 0.5 * (hi - lo)) / n0                       # structural components (ties count 1/2)
+    lo, hi = np.searchsorted(sp_, neg, "left"), np.searchsorted(sp_, neg, "right")
+    v01 = ((n1 - hi) + 0.5 * (hi - lo)) / n1
+    theta = v10.mean()
+    a = (theta * n1 * n0 + 0.5) / (n1 * n0 + 1.0)
+    var_hm = float(hanley_mcneil_var(a, n1, n0))
+    _, ix = np.unique(np.asarray(g), return_inverse=True)
+    I = int(ix.max()) + 1
+    if I < 2:
+        return a, var_hm, np.nan, I
+    gp, gn = ix[y], ix[~y]
+    r10 = np.bincount(gp, weights=v10, minlength=I) - np.bincount(gp, minlength=I) * theta
+    r01 = np.bincount(gn, weights=v01, minlength=I) - np.bincount(gn, minlength=I) * theta
+    var_c = (I / ((I - 1) * n1) * np.sum(r10 ** 2) / n1 + I / ((I - 1) * n0) * np.sum(r01 ** 2) / n0
+             + 2 * I / (I - 1) * np.sum(r10 * r01) / (n1 * n0))
+    return a, var_hm, float(var_c), I
+
+
+def local_estimate_clustered(y, p, g, small_sample=True, alpha=0.05):
+    """Local evidence when the labelled patches come from a few slides (revision): logit AUROC and its variance,
+    using the clustered variance (never smaller than Hanley-McNeil) and, with `small_sample`, inflated by
+    (t_{1-alpha, I-1} / z_{1-alpha})^2 for I slides. Returns (z, v) for `posterior` (arrays of length 1)."""
+    a, vh, vc, I = auc_variance_clustered(y, p, g)
+    if not np.isfinite(a):
+        return np.array([np.nan]), np.array([np.nan])
+    v = vh if not np.isfinite(vc) else max(vc, vh)
+    if small_sample and I >= 2:
+        v *= (stats.t.ppf(1 - alpha, I - 1) / stats.norm.ppf(1 - alpha)) ** 2
+    return np.array([logit(a)]), np.array([v / (a * (1 - a)) ** 2])
+
+
 # --------------------------------------------------------------------------------------------- posterior
 def posterior(prior, z=None, v=None):
     """Mixture posterior for the site's logit AUROC. z, v: arrays (draws,) or None (prior only).

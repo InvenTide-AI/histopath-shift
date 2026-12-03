@@ -1,0 +1,159 @@
+{
+ "0.8": {
+  "n_fail_erm": 6,
+  "n_erm": 60,
+  "bn_rescued": 1.0,
+  "sites_where_erm_fails": [
+   {
+    "cohort": "canine",
+    "fold": 1,
+    "erm": 0.5336379418501175,
+    "best_arm": "probe_vit_s16_lunit_dino",
+    "best": 0.8899919763082265,
+    "share_above": 0.5263157894736842
+   },
+   {
+    "cohort": "canine",
+    "fold": 2,
+    "erm": 0.7600318706973322,
+    "best_arm": "he_jitter_lunit_dino",
+    "best": 0.9658501750073324,
+    "share_above": 0.7368421052631579
+   }
+  ]
+ },
+ "0.85": {
+  "n_fail_erm": 8,
+  "n_erm": 60,
+  "bn_rescued": 1.0,
+  "sites_where_erm_fails": [
+   {
+    "cohort": "canine",
+    "fold": 1,
+    "erm": 0.5336379418501175,
+    "best_arm": "probe_vit_s16_lunit_dino",
+    "best": 0.8899919763082265,
+    "share_above": 0.3684210526315789
+   },
+   {
+    "cohort": "canine",
+    "fold": 2,
+    "erm": 0.7600318706973322,
+    "best_arm": "he_jitter_lunit_dino",
+    "best": 0.9658501750073324,
+    "share_above": 0.47368421052631576
+   },
+   {
+    "cohort": "midog21sn",
+    "fold": 1,
+    "erm": 0.846599249101135,
+    "best_arm": "he_jitter_lunit_bt",
+    "best": 0.8882167548876123,
+    "share_above": 0.47368421052631576
+   }
+  ]
+ },
+ "0.9": {
+  "n_fail_erm": 35,
+  "n_erm": 60,
+  "bn_rescued": 0.2,
+  "sites_where_erm_fails": [
+   {
+    "cohort": "c17",
+    "fold": 2,
+    "erm": 0.8952678080000002,
+    "best_arm": "he_jitter_lunit_dino",
+    "best": 0.9952055616000001,
+    "share_above": 0.6842105263157895
+   },
+   {
+    "cohort": "canine",
+    "fold": 0,
+    "erm": 0.862126370619352,
+    "best_arm": "probe_vit_s16_lunit_dino",
+    "best": 0.9427313009887893,
+    "share_above": 0.42105263157894735
+   },
+   {
+    "cohort": "canine",
+    "fold": 1,
+    "erm": 0.5336379418501175,
+    "best_arm": "probe_vit_s16_lunit_dino",
+    "best": 0.8899919763082265,
+    "share_above": 0.0
+   },
+   {
+    "cohort": "canine",
+    "fold": 2,
+    "erm": 0.7600318706973322,
+    "best_arm": "he_jitter_lunit_dino",
+    "best": 0.9658501750073324,
+    "share_above": 0.42105263157894735
+   },
+   {
+    "cohort": "canine",
+    "fold": 4,
+    "erm": 0.8658317015863369,
+    "best_arm": "probe_vit_s16_lunit_dino",
+    "best": 0.9095426043877065,
+    "share_above": 0.15789473684210525
+   },
+   {
+    "cohort": "midog21sn",
+    "fold": 0,
+    "erm": 0.8785214358924102,
+    "best_arm": "sam",
+    "best": 0.9038273858378965,
+    "share_above": 0.10526315789473684
+   },
+   {
+    "cohort": "midog21sn",
+    "fold": 1,
+    "erm": 0.846599249101135,
+    "best_arm": "he_jitter_lunit_bt",
+    "best": 0.8882167548876123,
+    "share_above": 0.0
+   },
+   {
+    "cohort": "midog21sn",
+    "fold": 2,
+    "erm": 0.8549951340649015,
+    "best_arm": "he_jitter_lunit_bt",
+    "best": 0.8846285739454344,
+    "share_above": 0.0
+   },
+   {
+    "cohort": "midogpp",
+    "fold": 1,
+    "erm": 0.8857187366125326,
+    "best_arm": "macenko",
+    "best": 0.8933971217329456,
+    "share_above": 0.0
+   },
+   {
+    "cohort": "midogpp",
+    "fold": 2,
+    "erm": 0.8695584403039304,
+    "best_arm": "he_jitter_lunit_dino",
+    "best": 0.904255582369036,
+    "share_above": 0.05263157894736842
+   },
+   {
+    "cohort": "midogpp",
+    "fold": 4,
+    "erm": 0.8930393847384406,
+    "best_arm": "sam",
+    "best": 0.9119886254885143,
+    "share_above": 0.42105263157894735
+   },
+   {
+    "cohort": "midogpp",
+    "fold": 6,
+    "erm": 0.8812383417801275,
+    "best_arm": "irm",
+    "best": 0.8873310530099646,
+    "share_above": 0.0
+   }
+  ]
+ }
+}

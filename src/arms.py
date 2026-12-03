@@ -33,7 +33,8 @@ from common import cosine_lambda
 METHODS = ("erm", "sam", "simclr", "simclr_sam", "augonly", "compute_matched", "groupdro", "irm",
            "coral", "mixstyle", "fish", "lisa", "macenko", "he_jitter", "tia_style", "macenko_tile")
 LUNIT_INITS = ("lunit_bt", "lunit_swav", "lunit_mocov2", "lunit_dino")
-PROBE_BACKBONES = ("convnext_tiny", "resnet18", "resnet50", "vit_b16", "vit_s16")
+PROBE_BACKBONES = ("convnext_tiny", "resnet18", "resnet50", "vit_b16", "vit_s16",
+                   "vitb16hf", "vitl16hf", "vitg14hf", "vith14hf")   # *hf: recent pathology FMs (revision)
 USES_DOMAINS = ("groupdro", "irm", "coral", "fish", "lisa")
 USES_MACENKO = ("macenko", "tia_style", "macenko_tile")
 USES_SSL = ("simclr", "simclr_sam")

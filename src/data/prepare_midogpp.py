@@ -55,8 +55,12 @@ def main():
     ap.add_argument("--no_scale_norm", action="store_true")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--outer", default="", help="revision: outer site-holdout. Space-separated outer domains O; "
+                    "for every O and t != O a fold with test domain t and validation domain O is written to "
+                    "cache<P>/midogpp_o<O>/fold<t> (main folds not rebuilt)")
     a = ap.parse_args()
     t0 = time.time()
+    outer = [int(x) for x in a.outer.split()]
     ann = json.load(open(os.path.join(a.src, "MIDOG++.json")))
     meta = {m["file_name"]: m for m in json.load(open(os.path.join(a.src, "image_meta.json")))}
     ims = {im["id"]: im for im in ann["images"]}
@@ -96,8 +100,10 @@ def main():
         rng = np.random.default_rng([a.seed, k, 202])
         iv_imgs[k] = sorted(rng.choice(di, size=int(round(a.iv_frac * len(di))), replace=False).tolist())
 
-    for t in range(7):
-        v = (t - 1) % 7
+    pairs = [(t, o) for o in outer for t in range(7) if t != o] if outer else [(t, None) for t in range(7)]
+    for t, o in pairs:
+        v = (t - 1) % 7 if o is None else o
+        cohort_dir = "midogpp" if o is None else "midogpp_o%d" % o
         train_d = [k for k in range(7) if k not in (t, v)]
         tr_imgs = [i for i in ids if dom[i] in train_d and i not in iv_imgs[dom[i]]]
         iv_list = [i for k in train_d for i in iv_imgs[k]]
@@ -129,9 +135,9 @@ def main():
             Xu, _, imgu = L.assemble(res, tr_imgs, P, "unl")
             parts["u"] = dict(X=Xu[ukeep], y=None, d=np.array([DOMAINS[dom[i]] for i in imgu[ukeep]]),
                               g=imgu[ukeep], rows=ukeep)
-            out = os.path.join(a.v2, "cache%d" % P, "midogpp", "fold%d" % t)
+            out = os.path.join(a.v2, "cache%d" % P, cohort_dir, "fold%d" % t)
             man = C.write_fold(
-                out, "midogpp", t, P, a.seed, DOMAINS[t], DOMAINS[v], [DOMAINS[k] for k in train_d], parts,
+                out, cohort_dir, t, P, a.seed, DOMAINS[t], DOMAINS[v], [DOMAINS[k] for k in train_d], parts,
                 group_kind="image", source=a.src + " (MIDOG++.json, figshare collection 6615571)",
                 notes=[
                     "domain = tumor_type; canonical order alphabetical (domain_order)",

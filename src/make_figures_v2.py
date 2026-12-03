@@ -2829,7 +2829,7 @@ def fig_roadmap(ctx, written):
          f"{n['bn_mpp']:+.3f} on MIDOG++ (no gain).", "mixed"),
         ("5", "Select and validate", "Select on training-site validation;\nreport every site, seeds, ECE.",
          f"Selection rules agree at standard\nscale (τb ≥ {f2(n['tau_min'])}).", "strong"),
-        ("6", "Accept each new site", "Label a small sample; run the\nsite acceptance test; monitor.",
+        ("6", "Accept each new site", "Label patches from many slides; run\nthe acceptance test; if it fails,\nadapt or switch model, then re-test.",
          f"False acceptance ≤ {100 * n['sat_far']:.1f}% (prior alone {100 * n['sat_dev']:.1f}%);\n"
          f"100 labels: {100 * n['sat_pw'][0]:.0f}% vs {100 * n['sat_pw'][1]:.0f}% power.", "moderate"),
     ]
@@ -2880,25 +2880,43 @@ def fig_sat(ctx, tier, written):
         print(f"  [F10 {tier}] {f} missing -> skipped")
         return
     df = pd.read_csv(f)
+    # revision: 95% intervals from a bootstrap over held-out sites, stratified by cohort (src/sat_revision.py)
+    rep_f = os.path.join(REPO, "results", "sat_revision", f"report_{tier}.json")
+    rep = json.load(open(rep_f)) if os.path.exists(rep_f) else None
+    rule_key = {"local": "local", "eb": "sat", "eb_robust": "robust"}
     ms = sorted(m for m in df.m.unique() if m > 0)
     X0 = ms[0] / 2                                   # x position of the "no local labels" (development prior) point
     fig, axes = plt.subplots(2, 3, figsize=(FULL_W, 3.9), sharex=True)
     fig.subplots_adjust(left=0.085, right=0.95, top=0.84, bottom=0.12, wspace=0.18, hspace=0.22)
+    # small horizontal offsets so that overlapping intervals of the three rules stay readable
+    dx = {"local": 0.93, "eb": 1.0, "eb_robust": 1.07}
     for j, T in enumerate(SAT_TARGETS):
         bad, good = df.truth < T, df.truth >= T
         for i, (mask, ylab) in enumerate(((good, "accepts good site"), (bad, "accepts bad site"))):
             ax = axes[i, j]
             ygrid(ax)
+            what = "power" if i == 0 else "far"
+            ymax = 0.0
             for meth, st in SAT_STYLE.items():
                 g = df[mask & (df.method == meth)].groupby("m")[f"acc_{T}"].mean()
                 g = g[g.index > 0]
-                ax.plot(g.index, g.values, color=st["color"], ls=st["ls"], lw=LW, marker=st["marker"], ms=MS,
+                xs = np.array(g.index, float) * dx[meth]
+                ax.plot(xs, g.values, color=st["color"], ls=st["ls"], lw=LW, marker=st["marker"], ms=MS,
                         mec=SURF, mew=0.6, zorder=3)
+                if rep is not None:
+                    lo = [rep["nominal"][f"{T}/{int(m)}"][rule_key[meth]][what][1] for m in g.index]
+                    hi = [rep["nominal"][f"{T}/{int(m)}"][rule_key[meth]][what][2] for m in g.index]
+                    ax.vlines(xs, lo, hi, color=st["color"], lw=LW_THIN * 1.4, zorder=2.5)
+                    ymax = max(ymax, float(np.nanmax(hi)))
             d = df[mask & (df.method == "dev")][f"acc_{T}"].mean()
+            if rep is not None:
+                lo, hi = rep["dev"][str(T)][what][1:]
+                ax.vlines([X0], [lo], [hi], color=INK, lw=LW_THIN * 1.4, zorder=3.5)
+                ymax = max(ymax, hi)
             ax.plot([X0], [d], marker="D", ms=MS, mfc="white", mec=INK, mew=0.9, ls="none", zorder=4)
             if i == 1:
                 ax.axhline(0.05, color=MUTED, lw=LW_THIN, ls=":", zorder=2)
-                ax.set_ylim(0, max(0.12, float(np.nanmax([d, 0.1])) * 1.15))
+                ax.set_ylim(0, max(0.12, float(np.nanmax([d, 0.1, ymax])) * 1.08))
             else:
                 ax.set_ylim(0, 1.0)
             ax.set_xscale("log")
@@ -2927,7 +2945,7 @@ def fig_sat(ctx, tier, written):
          footnote=f"{n_runs} runs of the {tier_name}; each held-out site plays the new site, with the prior "
                   f"built from the other folds only. Labeled samples drawn at random from the site's test patches "
                   f"(200 draws per run and size). Accept if P(AUROC ≥ target) ≥ 0.95 (local only: one-sided 95% "
-                  f"bound ≥ target).",
+                  f"bound ≥ target). Bars: 95% intervals from a bootstrap over held-out sites, stratified by cohort.",
          written=written)
 
 
